@@ -598,6 +598,11 @@ try {
       pass(name + ': cover fits 320, 390 and 1440 px, persists offline and can be replaced or removed');
       await downloadPlaces('Izvezi sva spremljena mjesta', 'all', allSaved);
       pass(name + ': repeat saved hotel across days, remove one visit, fullscreen plan filters and JSON/GeoJSON downloads across all scopes');
+      // Drain earlier place and cover updates before isolating the offline deletion.
+      await tab('Sinkronizacija');
+      await click('Sinkroniziraj');
+      await page.getByText('0 na čekanju', { exact: true }).waitFor();
+      await tab('Putovanja');
       await context.setOffline(true); await page.reload();
       await page.getByRole('button', { name: 'Otvori putovanje PWA local conflict ' + name, exact: true }).click();
       await page.getByRole('tab', { name: 'Mjesta', exact: true }).click();

@@ -21,6 +21,13 @@ queued undo, conflict and access rules.
 The next device check is to mark a synthetic place from the fullscreen map,
 undo from the schedule, then reopen the trip on a physical Android and iPhone.
 
+Source `bfc5a1fa8bbb408d74f37baff8208e597b686c4b` was pushed to
+`codex/offline-foundation`. The [Render deployment](https://dashboard.render.com/web/srv-dbj16huc6qcc73b6e3a0/deploys/dep-dc5av68u01pc7383chf0)
+succeeded. Public HTTPS liveness and database readiness passed. The public
+worker includes the new `index-831ce37f04e8233292402bf4ad22ac14.js` bundle,
+and Chromium opened the login shell offline with that bundle. The
+[PWA update link](https://tripora-l4c7.onrender.com/?update=20261128) is available.
+
 ## GPS, map exports and trip covers released — 2026-11-20
 
 Source `db70df3c1f26d85ebcc81daaa7be199f7124d218` was pushed to
