@@ -585,6 +585,11 @@ try {
       await page.setViewportSize({ width: 390, height: 844 });
       await click('Sva putovanja');
       await coverImage().waitFor();
+      // Establish the synced cover before testing its offline replacement and removal.
+      await tab('Sinkronizacija');
+      await click('Sinkroniziraj');
+      await page.getByText('0 na čekanju', { exact: true }).waitFor();
+      await tab('Putovanja');
       await context.setOffline(true);
       await page.reload();
       await coverImage().waitFor();
