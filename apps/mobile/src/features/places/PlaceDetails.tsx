@@ -1,12 +1,14 @@
+import type { ReactNode } from "react";
 import { Linking, Text } from "react-native";
 import type { Place } from "../../core/placeStore";
 import { Button } from "../../ui/components";
 import { ui } from "../../ui/theme";
-import { markerAppearance } from "./mapPresentation";
+import { markerAppearance, placeVisitLabel } from "./mapPresentation";
 
-export function PlaceDetails({ place, onError }: {
+export function PlaceDetails({ place, onError, children }: {
   place: Place;
   onError: (message: string) => void;
+  children?: ReactNode;
 }) {
   function open(url: string, message: string) {
     void Linking.openURL(url).catch(() => onError(message));
@@ -16,7 +18,8 @@ export function PlaceDetails({ place, onError }: {
     <>
       <Text style={ui.eyebrow}>{markerAppearance(place.category).label}</Text>
       <Text style={ui.title}>{place.name}</Text>
-      <Text style={ui.muted}>{place.visited ? "Posjećeno" : "Za posjetiti"}</Text>
+      <Text accessibilityLiveRegion="polite" style={ui.muted}>{placeVisitLabel(place.visited)}</Text>
+      {children}
       {location ? (
         <>
           <Text style={ui.body}>{location.displayName}</Text>

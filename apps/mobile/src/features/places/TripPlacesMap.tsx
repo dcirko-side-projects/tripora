@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Modal, Text, View } from 'react-native';
 import type * as MapLibre from '@maplibre/maplibre-react-native';
-import { fullscreenMapBottomPadding, markerAppearance, MapProps } from './mapPresentation';
+import { fullscreenMapBottomPadding, markerAppearance, markerLabel, MapProps } from './mapPresentation';
 import { Place } from '../../core/placeStore';
 import { Button, Loading } from '../../ui/components';
 import { tokens, ui } from '../../ui/theme';
@@ -69,13 +69,21 @@ function NativePlacesMap({ native, config, places, scopeKey, onSelect, onError, 
       {places.map((p) => {
         const appearance = markerAppearance(p.category), selected = p.id === selectedId;
         return <Marker key={p.id} id={p.id} selected={selected} style={{ zIndex: selected ? 1 : 0 }} lngLat={[p.location!.longitude, p.location!.latitude]} onPress={() => selectPlace(p.id)}>
-          <View accessibilityLabel={`${appearance.label}: ${p.name}`} accessibilityState={{ selected }}
+          <View accessible accessibilityRole="button" accessibilityLabel={markerLabel(p)} accessibilityState={{ selected }}
+            onAccessibilityTap={() => selectPlace(p.id)}
             style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 3, borderColor: selected ? tokens.color.primaryInk : 'transparent',
               alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? tokens.color.surface : 'transparent', zIndex: selected ? 1 : 0 }}>
             <View style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: tokens.color.surface,
               alignItems: 'center', justifyContent: 'center', backgroundColor: appearance.color }}>
               <Icon name={appearance.icon} size={22} color={tokens.color.surface} />
             </View>
+            {p.visited ? <View pointerEvents="none" style={{
+              position: 'absolute', top: 0, right: 0, width: 20, height: 20, borderRadius: 10,
+              borderWidth: 2, borderColor: tokens.color.surface, backgroundColor: tokens.color.success,
+              alignItems: 'center', justifyContent: 'center',
+            }}>
+              <Icon name="check" size={13} color={tokens.color.surface} />
+            </View> : null}
           </View>
         </Marker>;
       })}
@@ -93,7 +101,7 @@ function NativePlacesMap({ native, config, places, scopeKey, onSelect, onError, 
         {map}
       </FullscreenMapFrame> : null}
     </Modal>
-    <Text style={ui.caption}>Pin: mjesta · pribor za jelo: hrana · čaša: izlasci · krevet: smještaj. Dodirni oznaku za detalje; prsten označava odabrano mjesto.</Text>
+    <Text style={ui.caption}>Pin: mjesta · pribor za jelo: hrana · čaša: izlasci · krevet: smještaj · kvačica: posjećeno. Dodirni oznaku za detalje i promjenu statusa.</Text>
     <Text style={ui.caption}>Karta treba internet. Mjesta bez položaja prikazana su samo u popisu.</Text>
     <Button title={config.attribution} variant="ghost" onPress={() => {
       if (config.attributionUrl.startsWith('https://')) void Linking.openURL(config.attributionUrl).catch(onError);

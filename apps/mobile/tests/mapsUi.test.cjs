@@ -44,6 +44,9 @@ test('linked accommodation persists on two days, supports fullscreen day filteri
     await h.press('Smještaj');
     await h.run(() => h.root.findByType('MapMarker').props.onPress());
     assert.match(h.text(), /Otvori navigaciju/);
+    await h.press('Označi posjećenim');
+    assert.equal(places.placeSnapshot(h.db).places.find(p => p.id === hotel.id).visited, true);
+    assert.equal(entries.entrySnapshot(h.db).entries.every(entry => !entry.data.done), true);
     await h.press('Zatvori obrazac');
     await h.press('Zatvori kartu');
 
@@ -61,8 +64,14 @@ test('linked accommodation persists on two days, supports fullscreen day filteri
     assert.deepEqual(geo.data.features[0].geometry.coordinates, [point.longitude, point.latitude]);
     await h.press('Zatvori obrazac');
     await h.press('Raspored');
-    await h.press('Dan 1. 11. 2026.');
+    for (const date of ['Dan 2. 11. 2026.', 'Dan 1. 11. 2026.']) {
+      await h.press(date);
+      const row = h.button('Otvori aktivnost Synthetic hotel');
+      assert.ok(row.findAllByType('Text').some(node => node.children.join('') === 'Smještaj · Posjećeno'));
+    }
     await h.press('Otvori aktivnost Synthetic hotel');
+    await h.press('Vrati na popis za posjetiti');
+    assert.equal(places.placeSnapshot(h.db).places.find(p => p.id === hotel.id).visited, false);
     await h.press('Ukloni iz rasporeda');
     await h.confirm();
     assert.deepEqual(entries.entrySnapshot(h.db).entries.filter(e => !e.deleted).map(e => e.data.date), ['2026-11-02']);
@@ -230,6 +239,13 @@ test('selected search result survives SQLite close/reopen and renders the same m
     await h.run(() => marker.props.onPress());
     assert.match(h.text(), /Sintetičko mjesto č ć ž š đ/);
     assert.match(h.text(), /Otvori navigaciju/);
+    await h.press('Označi posjećenim');
+    const markerIcons = () => h.root.findByType('MapMarker').findAll(node => node.type?.name === 'Icon').map(node => node.props.name);
+    assert.deepEqual(markerIcons(), ['pin', 'check']);
+    assert.match(h.root.findByType('MapMarker').findByProps({ accessibilityRole: 'button' }).props.accessibilityLabel, / · Posjećeno$/);
+    await h.press('Vrati na popis za posjetiti');
+    assert.deepEqual(markerIcons(), ['pin']);
+    assert.equal(places.placeSnapshot(h.db).places[0].visited, false);
   } finally { await h?.close(); rmSync(folder, { recursive: true, force: true }); }
 });
 

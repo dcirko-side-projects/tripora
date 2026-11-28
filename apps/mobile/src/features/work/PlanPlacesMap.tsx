@@ -3,24 +3,28 @@ import { View } from "react-native";
 import type { SyncedTrip } from "../../core/accountStore";
 import type { Entry } from "../../core/entryStore";
 import type { LocalDatabase } from "../../core/localStore";
-import type { Place } from "../../core/placeStore";
+import type { Place, PlaceSnapshot } from "../../core/placeStore";
 import { planPlaceIds } from "../../core/placesExport";
 import type { ApiClient } from "../../core/sync";
 import { FormSheet } from "../../ui/components";
 import { displayDate, tripDays } from "../../ui/dates";
 import { CompactMapFilters } from "../places/CompactMapFilters";
 import { PlaceDetails } from "../places/PlaceDetails";
+import { PlaceVisitAction } from "../places/PlaceVisitAction";
 import { PlacesExport } from "../places/PlacesExport";
 import { TripPlacesMap } from "../places/TripPlacesMap";
 import { usePlaceFilters } from "../places/usePlaceFilters";
 
-export function PlanPlacesMap({ trip, entries, places, day, api, db }: {
+export function PlanPlacesMap({ trip, entries, places, pending, day, api, db, busy, mutate }: {
   trip: SyncedTrip;
   entries: Extract<Entry, { feature: "plan" }>[];
   places: Place[];
+  pending: PlaceSnapshot["pending"];
   day: string;
   api: ApiClient;
   db: LocalDatabase;
+  busy: boolean;
+  mutate: (action: () => void) => boolean;
 }) {
   const [filter, setFilter] = useState("all");
   const [detail, setDetail] = useState<string>();
@@ -35,7 +39,7 @@ export function PlanPlacesMap({ trip, entries, places, day, api, db }: {
   ] as const;
   const ids = planPlaceIds(entries, trip.id, filter === "all" ? undefined : filter);
   const mapped = places.filter(place => ids.has(place.id) && filters.matches(place));
-  const selected = mapped.find(place => place.id === detail && place.location);
+  const selected = places.find(place => place.id === detail && ids.has(place.id) && place.location);
   const close = () => setDetail(undefined);
   const dayFilters = <CompactMapFilters label="Dani na karti plana" options={options} value={filter} onChange={(value) => {
     close();
@@ -51,8 +55,11 @@ export function PlanPlacesMap({ trip, entries, places, day, api, db }: {
         onSelect={(id) => { setError(""); setDetail(id); }}
         onCloseOverlay={close}
         overlay={selected ? (embedded) => (
-          <FormSheet title="Detalji mjesta" embedded={embedded} visible onClose={close} error={error}>
-            <PlaceDetails place={selected} onError={setError} />
+          <FormSheet title="Detalji mjesta" embedded={embedded} visible onClose={close} error={error} busy={busy}>
+            <PlaceDetails place={selected} onError={setError}>
+              <PlaceVisitAction place={selected} db={db} pending={pending}
+                mutate={mutate} busy={busy} readOnly={trip.accessRevoked} onError={setError} />
+            </PlaceDetails>
           </FormSheet>
         ) : undefined}
       />

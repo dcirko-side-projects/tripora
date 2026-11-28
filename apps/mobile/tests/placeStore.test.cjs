@@ -20,6 +20,36 @@ const remote = (id, version = 2, changes = {}) => ({ ...data, id, tripId: 'trip'
 const location = { latitude: 45.81, longitude: 15.98, displayName: 'Synthetic cafe, Test island', provider: 'osm', providerId: 'N123' };
 function seed(db) { account.applyPage(db, [trip], 1, [{ id: 'trip', role: 'member' }]); }
 
+test('visit updates preserve the latest place fields and survive restart and queued undo', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'tripora-visit-'));
+  const path = join(folder, 'account.sqlite');
+  let c = connect(path);
+  try {
+    seed(c.db);
+    const latest = remote('place', 2, { location, notes: 'Updated note' });
+    places.applyPlacePage(c.db, [latest], latest.version);
+    places.setPlaceVisited(c.db, 'trip', latest.id, true, randomUUID);
+    c.close(); c = connect(path);
+
+    const marked = places.placeSnapshot(c.db);
+    assert.deepEqual(marked.places[0], { ...latest, visited: true });
+    places.setPlaceVisited(c.db, 'trip', latest.id, true, randomUUID);
+    assert.deepEqual(places.placeSnapshot(c.db), marked);
+    places.setPlaceVisited(c.db, 'trip', latest.id, false, randomUUID);
+    assert.deepEqual(places.placeSnapshot(c.db).pending[0].operation, marked.pending[0].operation);
+
+    places.acknowledgePlace(c.db, marked.pending[0].operation.operationId, { ...marked.places[0], version: 3 });
+    const undone = places.placeSnapshot(c.db);
+    assert.deepEqual(undone.places[0], { ...latest, version: 3 });
+    assert.equal(undone.pending[0].operation.data.visited, false);
+    assert.equal(undone.pending[0].operation.baseVersion, 3);
+    places.applyPlacePage(c.db, [{ ...latest, deleted: true, version: 4 }], 4);
+    assert.throws(() => places.setPlaceVisited(c.db, 'trip', latest.id, true, randomUUID), /označenu promjenu/);
+    places.resolvePlaceConflict(c.db, undone.pending[0].operation.operationId, 'server', randomUUID);
+    assert.throws(() => places.setPlaceVisited(c.db, 'trip', latest.id, true, randomUUID), /nije dostupno/);
+  } finally { c.close(); rmSync(folder, { recursive: true, force: true }); }
+});
+
 test('place coordinates survive offline reopen and immutable follow-up; invalid coordinates never enter the queue', () => {
   const folder = mkdtempSync(join(tmpdir(), 'tripora-map-')); let c;
   try {
@@ -167,6 +197,7 @@ test('removed membership pauses place upload across restart and never discards q
     assert.equal(pushes, 0); const state = places.placeSnapshot(c.db);
     assert.deepEqual(state.pending[0].operation, original); assert.equal(state.pending[0].error, places.PLACE_ACCESS_REMOVED);
     assert.throws(() => places.savePlace(c.db, 'trip', data, randomUUID), /pristup/);
+    assert.throws(() => places.setPlaceVisited(c.db, 'trip', original.placeId, true, randomUUID), /pristup/);
     assert.throws(() => places.deletePlace(c.db, original.placeId, randomUUID), /pristup/);
     account.applyPage(c.db, [{ ...trip, version: 2 }], 2, [{ id: 'trip', role: 'member' }]);
     c.db.transaction(() => places.refreshPlaceAccess(c.db)); assert.equal(places.placeSnapshot(c.db).pending[0].error, null);

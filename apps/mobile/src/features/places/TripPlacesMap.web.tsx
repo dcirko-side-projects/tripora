@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Text, View } from 'react-native';
 import * as L from 'leaflet';
-import { fullscreenMapBottomPadding, markerAppearance, markerSvg, MapProps } from './mapPresentation';
+import { fullscreenMapBottomPadding, markerAppearance, markerLabel, markerSvg, MapProps } from './mapPresentation';
 import { Place } from '../../core/placeStore';
 import { Button, Loading } from '../../ui/components';
 import { tokens, ui } from '../../ui/theme';
@@ -18,7 +18,7 @@ function WebMap({ places, config, fullscreen, onSelect, selectedId, viewport, ma
   const container = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const select = useRef(onSelect); select.current = onSelect;
-  const markers = useRef(new Map<string, { marker: L.Marker; ring: HTMLElement }>());
+  const markers = useRef(new Map<string, { marker: L.Marker; ring: HTMLElement; badge: HTMLElement }>());
   const locationMarker = useRef<L.CircleMarker>(null);
   const key = places.map(p => [p.id, p.name, p.category, p.location?.latitude, p.location?.longitude].join(':')).join('|');
   useEffect(() => {
@@ -35,26 +35,29 @@ function WebMap({ places, config, fullscreen, onSelect, selectedId, viewport, ma
       bounds.push(coordinate);
       const appearance = markerAppearance(place.category);
       const ring = document.createElement('span');
-      ring.style.cssText = 'display:grid;place-items:center;box-sizing:border-box;width:52px;height:52px;border:3px solid transparent;border-radius:50%';
+      ring.style.cssText = 'position:relative;display:grid;place-items:center;box-sizing:border-box;width:52px;height:52px;border:3px solid transparent;border-radius:50%';
       const face = document.createElement('span');
       face.dataset.icon = appearance.icon;
       face.innerHTML = markerSvg(appearance.icon);
       face.style.cssText = `display:grid;place-items:center;box-sizing:border-box;width:40px;height:40px;border:2px solid ${tokens.color.surface};border-radius:50%;color:${tokens.color.surface};background:${appearance.color};box-shadow:0 2px 5px #15334340`;
-      ring.appendChild(face);
-      const marker = L.marker(coordinate, { title: `${appearance.label}: ${place.name}`, alt: place.name,
+      const badge = document.createElement('span');
+      badge.className = 'tripora-visited-badge';
+      badge.innerHTML = markerSvg('check', 13);
+      badge.style.cssText = `display:none;position:absolute;top:0;right:0;place-items:center;box-sizing:border-box;width:20px;height:20px;border:2px solid ${tokens.color.surface};border-radius:50%;color:${tokens.color.surface};background:${tokens.color.success};pointer-events:none`;
+      ring.append(face, badge);
+      const marker = L.marker(coordinate, { alt: place.name,
         icon: L.divIcon({ html: ring, className: 'tripora-marker', iconSize: [52,52], iconAnchor: [26,26] }) })
         .on('click', () => select.current(place.id))
         .on('add', event => {
           // Leaflet creates the icon only once the map has its initial view.
           const element = (event.target as L.Marker).getElement();
-          element?.setAttribute('aria-label', `${appearance.label}: ${place.name}`);
           element?.addEventListener('keydown', keyEvent => {
             if (keyEvent.key === 'Enter' || keyEvent.key === ' ') {
               keyEvent.preventDefault(); keyEvent.stopPropagation(); select.current(place.id);
             }
           });
         }).addTo(map);
-      markers.current.set(place.id, { marker, ring });
+      markers.current.set(place.id, { marker, ring, badge });
     });
     if (viewport.current) map.setView(viewport.current.center, viewport.current.zoom);
     else if (bounds.length && bounds.every(c => c[0] === bounds[0][0] && c[1] === bounds[0][1])) map.setView(bounds[0], 14);
@@ -69,6 +72,17 @@ function WebMap({ places, config, fullscreen, onSelect, selectedId, viewport, ma
       map.off('moveend zoomend', remember); map.remove();
     };
   }, [key, config, fullscreen, viewport, mapRef]);
+  useEffect(() => {
+    for (const place of places) {
+      const rendered = markers.current.get(place.id);
+      if (!rendered) continue;
+      rendered.badge.style.display = place.visited ? 'grid' : 'none';
+      const element = rendered.marker.getElement();
+      const label = markerLabel(place);
+      element?.setAttribute('aria-label', label);
+      element?.setAttribute('title', label);
+    }
+  }, [places, config, fullscreen, viewport]);
   useEffect(() => {
     if (!fix || !mapRef.current) {
       locationMarker.current?.remove();
@@ -135,7 +149,7 @@ export function TripPlacesMap({ places, scopeKey, api, onSelect, filters, fullsc
         <WebMap viewport={viewport} mapRef={mapRef} fix={location.fix} places={located} config={config} fullscreen selectedId={selectedId} onSelect={select} />
       </FullscreenMapFrame> : null}
     </Modal>
-    <Text style={ui.caption}>Pin: mjesta · pribor za jelo: hrana · čaša: izlasci · krevet: smještaj. Dodirni oznaku za detalje; prsten označava odabrano mjesto. Karta treba internet.</Text>
+    <Text style={ui.caption}>Pin: mjesta · pribor za jelo: hrana · čaša: izlasci · krevet: smještaj · kvačica: posjećeno. Dodirni oznaku za detalje i promjenu statusa. Karta treba internet.</Text>
     {config.attributionUrl.startsWith('https://') ? <a href={config.attributionUrl} target="_blank" rel="noopener noreferrer">{config.attribution}</a> : <Text>{config.attribution}</Text>}
   </View>;
 }

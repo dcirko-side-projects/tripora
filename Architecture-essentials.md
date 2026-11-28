@@ -2,6 +2,14 @@
 
 Status: executable prototype started 2026-09-28. Architecture.md is authoritative; update both when decisions change.
 
+## Place visit status on maps and in the schedule — 2026-11-28
+
+Visited markers show a green check badge beside the category icon. Places,
+Plan and linked schedule activity details edit the same saved place's
+`visited` field via the local transaction and place outbox. Linked days and
+the trip overview read from that saved record. Activity completion uses
+each plan entry's own `done` field.
+
 ## Map location, external exports and trip covers — 2026-11-20
 
 - Places and Plan render a blue device-location marker on inline and fullscreen maps. The center control starts foreground access on demand and explicitly moves the camera. Later fixes update the marker; leaving the map ends the subscription. Tripora keeps fixes in memory. The web shell permits its own geolocation, subject to browser and OS permissions.

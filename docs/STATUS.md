@@ -1,6 +1,25 @@
 # Current status — mobile UX redesign and phase 9 preparation
 
-Updated: 2026-11-20. Development branch: codex/offline-foundation.
+Updated: 2026-11-28. Development branch: codex/offline-foundation.
+
+## Place visit status on maps and in the schedule — 2026-11-28
+
+Visited places show a green check alongside their category icon on the Places
+and Plan maps. Details opened from either map and from a linked activity in
+the schedule can mark or undo the visit. The maps, lists, linked schedule
+dates and trip overview read the same place record. A visit status change
+updates the local record and outbox together, including offline. The schedule
+continues to track completion separately for each activity.
+
+TypeScript, 95 mobile tests, Android/iOS/web exports, API Release build and
+liveness, and 53 PostgreSQL/HTTP integration scenarios passed. The full
+Chromium suite and focused WebKit map run confirmed live badge and filter
+updates, both directions between map and schedule, and acceptance by the local
+API. The full Windows WebKit run stopped at the earlier offline reload with
+an internal browser error. The SQLite tests confirmed offline restart,
+queued undo, conflict and access rules.
+The next device check is to mark a synthetic place from the fullscreen map,
+undo from the schedule, then reopen the trip on a physical Android and iPhone.
 
 ## GPS, map exports and trip covers released — 2026-11-20
 

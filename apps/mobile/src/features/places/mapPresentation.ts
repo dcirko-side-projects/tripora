@@ -28,7 +28,15 @@ export function markerAppearance(category?: string) {
   return placeCategories.includes(category as PlaceCategory) ? appearances[category as PlaceCategory] : appearances.place;
 }
 
+export function placeVisitLabel(visited: boolean): string {
+  return visited ? 'Posjećeno' : 'Za posjetiti';
+}
+
+export function markerLabel(place: Place): string {
+  return `${markerAppearance(place.category).label}: ${place.name} · ${placeVisitLabel(place.visited)}`;
+}
+
 // Fixed application-owned paths only; saved names/notes never enter SVG markup.
-export function markerSvg(icon: IconName): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${iconPaths[icon]}"/>${icon === 'pin' ? '<circle cx="12" cy="10" r="2"/>' : ''}</svg>`;
+export function markerSvg(icon: IconName, size = 22): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${iconPaths[icon]}"/>${icon === 'pin' ? '<circle cx="12" cy="10" r="2"/>' : ''}</svg>`;
 }

@@ -3,6 +3,22 @@
 Status: planning, personal packing, expenses and memories checkpoint 2026-10-22. Read docs/STATUS.md for verification and remaining boundaries.
 Product requirements: PRD.md. Quick rules: Architecture-essentials.md.
 
+## Place visit status on maps and in the schedule — 2026-11-28
+
+Places and Plan map markers retain their category icons and show a green
+check badge for visited places. Marker labels include the visit status. The
+map details and linked schedule activity details use the same reversible action
+as the saved-place list. A visit filter can hide a marker while its details
+remain open. A status update with unchanged markers retains the map and selection.
+
+The shared source is the saved place's `visited` field. Every schedule entry
+linked by `placeId` reads that value. The activity's `done` field tracks
+completion of the individual entry. The status action reads the current saved
+record and writes the changed field and existing place outbox in one local
+transaction. Local views refresh before synchronization attempts delivery.
+The action uses the existing access checks, conflict handling, storage schema
+and API contract.
+
 ## Map location, external exports and trip covers — 2026-11-20
 
 The user approved routes and Google My Maps CSV, Apple Maps support and

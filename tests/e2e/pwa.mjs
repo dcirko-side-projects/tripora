@@ -327,7 +327,7 @@ try {
       ]) {
         await page.getByLabel('Kategorije mjesta', { exact: true }).getByRole('tab', { name: category, exact: true }).click();
         assert.equal(await page.locator('.leaflet-marker-icon [data-icon]').getAttribute('data-icon'), icon);
-        await page.getByRole('button', { name: label, exact: true }).press(icon === 'food' ? 'Enter' : 'Space');
+        await page.getByRole('button', { name: label + ' · Za posjetiti', exact: true }).press(icon === 'food' ? 'Enter' : 'Space');
         await page.getByRole('heading', { name: 'Detalji mjesta', exact: true }).waitFor();
         await page.getByRole('button', { name: 'Zatvori obrazac', exact: true }).click();
         assert.equal(await page.locator('.leaflet-marker-icon').getAttribute('aria-pressed'), 'true');
@@ -382,9 +382,9 @@ try {
       assert.equal(await page.getByRole('region', { name: 'Karta spremljenih mjesta', exact: true }).count(), 1);
       assert.equal(await page.locator('.leaflet-marker-icon').innerText(), '');
       assert.equal(await page.locator('.leaflet-marker-icon [data-icon]').getAttribute('data-icon'), 'pin');
-      assert.equal(await page.locator('.leaflet-marker-icon svg').count(), 1);
+      assert.equal(await page.locator('.leaflet-marker-icon svg:visible').count(), 1);
       assert.equal(await page.locator('.leaflet-marker-icon').getAttribute('aria-pressed'), 'true');
-      const markerPosition = () => page.locator('.leaflet-marker-icon').getAttribute('style');
+      const markerPosition = () => page.locator('.leaflet-marker-icon').evaluate(node => node.style.transform);
       const beforeDetails = await markerPosition();
       const mapMarker = page.locator('.leaflet-marker-icon');
       await mapMarker.focus();
@@ -394,6 +394,16 @@ try {
       assert.equal(await details.evaluate(node => node.contains(document.activeElement)), true);
       await page.keyboard.press('Shift+Tab');
       assert.equal(await details.evaluate(node => node.contains(document.activeElement)), true);
+      const originalMapMarker = await mapMarker.elementHandle();
+      await details.getByRole('button', { name: 'Označi posjećenim', exact: true }).click();
+      await details.getByText('Posjećeno', { exact: true }).waitFor();
+      await mapMarker.locator('.tripora-visited-badge').waitFor();
+      assert.equal(await mapMarker.getAttribute('aria-label'), 'Mjesto: Synthetic marker · Posjećeno');
+      assert.equal(await mapMarker.evaluate((node, original) => node === original, originalMapMarker), true);
+      assert.equal(await markerPosition(), beforeDetails);
+      await details.getByRole('button', { name: 'Vrati na popis za posjetiti', exact: true }).click();
+      await details.getByText('Za posjetiti', { exact: true }).waitFor();
+      await mapMarker.locator('.tripora-visited-badge').waitFor({ state: 'hidden' });
       await details.getByRole('button', { name: 'Zatvori obrazac', exact: true }).click();
       assert.equal(await mapMarker.evaluate(node => node === document.activeElement), true);
       await page.locator('.leaflet-marker-icon').click();
@@ -479,15 +489,19 @@ try {
         await page.getByRole('textbox', { name: 'Pretraži mjesta za dodavanje', exact: true }).fill('synthetic hotel');
         assert.equal(await page.getByRole('button', { name: 'Synthetic dining', exact: true }).count(), 0);
         await click('Synthetic hotel');
+        await page.getByRole('heading', { name: 'Dodaj spremljeno mjesto', exact: true, includeHidden: true }).waitFor({ state: 'detached' });
         const row = page.getByRole('button', { name: 'Otvori aktivnost Synthetic hotel', exact: true });
-        await row.getByText('Smještaj', { exact: true }).waitFor();
+        await row.getByText('Smještaj · Za posjetiti', { exact: true }).waitFor();
         assert.equal(await row.locator('svg path[d^="M3 18V5"]').count(), 1);
       }
       await click('Dodaj spremljeno mjesto');
       await click('Synthetic dining');
       await downloadPlaces('Izvezi mjesta za odabrani dan', 'day', ['Synthetic dining', 'Synthetic hotel']);
       await tab('Karta plana');
-      await page.getByRole('button', { name: 'Smještaj: Synthetic hotel', exact: true }).waitFor();
+      const hotelMarker = visited => page.getByRole('button', {
+        name: 'Smještaj: Synthetic hotel · ' + (visited ? 'Posjećeno' : 'Za posjetiti'), exact: true,
+      });
+      await hotelMarker(false).waitFor();
       assert.equal(await page.locator('.leaflet-marker-icon').count(), 2);
       await locate.click();
       await page.evaluate(() => window.triporaTestGps.give(45.81, 15.98));
@@ -496,7 +510,7 @@ try {
       await click('Otvori kartu preko cijelog zaslona');
       await tab('1. 6. 2027.');
       assert.equal(await page.locator('.leaflet-marker-icon').count(), 1);
-      await click('Smještaj: Synthetic hotel');
+      await hotelMarker(false).click();
       await page.getByRole('heading', { name: 'Detalji mjesta', exact: true }).waitFor();
       await click('Zatvori obrazac');
       await page.setViewportSize({ width: 320, height: 568 });
@@ -511,8 +525,36 @@ try {
       }
       await page.screenshot({ path: join(artifacts, name + '-plan-map.png') });
       await page.setViewportSize({ width: 390, height: 844 });
+      await tab('1. 6. 2027.');
+      await tab('Za posjetiti');
+      await hotelMarker(false).click();
+      const syncedVisit = page.waitForResponse(response => response.url().endsWith('/api/places/push') &&
+        response.ok() && response.request().postDataJSON()?.data?.visited === true);
+      await click('Označi posjećenim');
+      await details.getByText('Posjećeno', { exact: true }).waitFor();
+      assert.equal(await mapMarker.count(), 0);
+      await click('Zatvori obrazac');
+      await tab('Posjećeno');
+      await hotelMarker(true).locator('.tripora-visited-badge').waitFor();
+      await syncedVisit;
       await click('Zatvori kartu');
       await tab('Raspored');
+      const hotelRow = page.getByRole('button', { name: 'Otvori aktivnost Synthetic hotel', exact: true });
+      await hotelRow.getByText('Smještaj · Posjećeno', { exact: true }).waitFor();
+      await tab('Dan 1. 6. 2027.');
+      await hotelRow.getByText('Smještaj · Posjećeno', { exact: true }).waitFor();
+      await click('Otvori aktivnost Synthetic hotel');
+      await click('Vrati na popis za posjetiti');
+      await page.getByText('Mjesto: Synthetic hotel · Za posjetiti', { exact: true }).waitFor();
+      await click('Zatvori obrazac');
+      await page.getByRole('heading', { name: 'Aktivnost', exact: true, includeHidden: true }).waitFor({ state: 'detached' });
+      await tab('Karta plana');
+      await hotelMarker(false).waitFor();
+      await tab('Raspored');
+      await tab('Mjesta');
+      const hotelPlace = page.getByRole('button', { name: 'Otvori mjesto Synthetic hotel', exact: true });
+      await hotelPlace.getByText('Za posjetiti', { exact: true }).waitFor();
+      await tab('Plan');
       await tab('Dan 1. 6. 2027.');
       await click('Otvori aktivnost Synthetic hotel');
       await click('Ukloni iz rasporeda');
@@ -523,6 +565,7 @@ try {
       await tab('Dan 2. 6. 2027.');
       await page.getByText('2. 6. 2027.', { exact: true }).waitFor();
       await page.getByRole('button', { name: 'Otvori aktivnost Synthetic hotel', exact: true }).waitFor();
+      pass(name + ': map visit badge and action update in place, honor filters and share status with both scheduled days and saved places');
       await tab('Pregled');
       const coverImage = () => page.getByRole('img', { name: 'Naslovna fotografija putovanja' });
       async function chooseCover(title, png) {

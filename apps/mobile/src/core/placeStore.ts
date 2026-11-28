@@ -77,6 +77,14 @@ export function savePlace(db: LocalDatabase, tripId: string, input: PlaceInput, 
     stage(db, place, newId, old ? 'place.update' : 'place.create');
   });
 }
+export function setPlaceVisited(db: LocalDatabase, tripId: string, id: string, visited: boolean, newId: () => string): void {
+  db.transaction(() => {
+    requireAccess(db, tripId);
+    const place = read(db, id);
+    if (!place || place.tripId !== tripId || place.deleted) throw new InputError('Mjesto nije dostupno za uređivanje.');
+    if (place.visited !== visited) stage(db, { ...place, visited }, newId, 'place.update');
+  });
+}
 export function deletePlace(db: LocalDatabase, id: string, newId: () => string): void {
   db.transaction(() => {
     const place = read(db, id); if (!place || place.deleted) throw new InputError('Mjesto nije dostupno.');

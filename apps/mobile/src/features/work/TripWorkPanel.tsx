@@ -37,7 +37,8 @@ import { Icon } from "../../ui/Icon";
 import { tokens, ui } from "../../ui/theme";
 import { actionError } from "../../core/actionError";
 import { planPlaceIds } from "../../core/placesExport";
-import { markerAppearance } from "../places/mapPresentation";
+import { markerAppearance, placeVisitLabel } from "../places/mapPresentation";
+import { PlaceVisitAction } from "../places/PlaceVisitAction";
 import { PlacesExport } from "../places/PlacesExport";
 import { placeTextFilter } from "../places/usePlaceFilters";
 import { PlanPlacesMap } from "./PlanPlacesMap";
@@ -276,7 +277,8 @@ function PlanPanel(p: Props) {
       </View>
       <Choice options={[["schedule", "Raspored"], ["map", "Karta plana"]] as const} value={view} onChange={setView} />
       {view === "map" ? (
-        <PlanPlacesMap trip={p.trip} entries={records} places={savedPlaces} day={day} api={p.api} db={p.db} />
+        <PlanPlacesMap trip={p.trip} entries={records} places={savedPlaces} pending={p.places.pending}
+          day={day} api={p.api} db={p.db} busy={p.busy} mutate={p.mutate} />
       ) : (
         <>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -380,7 +382,8 @@ function PlanPanel(p: Props) {
                     key={e.id}
                     accessibilityRole="button"
                     accessibilityLabel={`Otvori aktivnost ${e.data.title}`}
-                    onPress={() => setDetail(e.id)}
+                    accessibilityHint={place ? placeVisitLabel(place.visited) : undefined}
+                    onPress={() => { setError(""); setDetail(e.id); }}
                     style={[ui.item, ui.row]}
                   >
                     <View
@@ -417,6 +420,7 @@ function PlanPanel(p: Props) {
                             ? "Prijevoz"
                             : "Aktivnost")}
                         {e.data.done ? " · Dovršeno" : ""}
+                        {place ? ` · ${placeVisitLabel(place.visited)}` : ""}
                       </Text>
                       {place && place.name !== e.data.title ? <Text style={ui.caption}>{place.name}</Text> : null}
                       <Status entry={e} p={p} />
@@ -448,7 +452,7 @@ function PlanPanel(p: Props) {
                     key={e.id}
                     title={`Prilagodi: ${e.data.title}`}
                     variant="ghost"
-                    onPress={() => setDetail(e.id)}
+                    onPress={() => { setError(""); setDetail(e.id); }}
                   />
                 ))}
             </View>
@@ -549,7 +553,7 @@ function PlanPanel(p: Props) {
         visible={!!selected}
         onClose={() => setDetail(undefined)}
         busy={p.busy}
-        error={p.error}
+        error={error || p.error}
       >
         {selected ? (
           <>
@@ -567,9 +571,14 @@ function PlanPanel(p: Props) {
               <Text style={ui.muted}>
                 Mjesto:{" "}
                 {selectedPlace?.name ?? "Obrisano ili nije dostupno"}
+                {selectedPlace ? ` · ${placeVisitLabel(selectedPlace.visited)}` : ""}
               </Text>
             ) : null}
             <Status entry={selected} p={p} />
+            {selectedPlace ? (
+              <PlaceVisitAction place={selectedPlace} db={p.db} pending={p.places.pending}
+                mutate={p.mutate} busy={p.busy} readOnly={p.trip.accessRevoked} onError={setError} />
+            ) : null}
             {editable(selected, p) ? (
               <>
                 <Button

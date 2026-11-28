@@ -19,8 +19,9 @@ import { actionError } from "../../core/actionError";
 import { ApiClient, ApiError } from "../../core/sync";
 import { TripPlacesMap } from "./TripPlacesMap";
 import { PlaceDetails } from "./PlaceDetails";
+import { PlaceVisitAction } from "./PlaceVisitAction";
 import { PlacesExport } from "./PlacesExport";
-import { categoryOptions as categories, markerAppearance } from "./mapPresentation";
+import { categoryOptions as categories, markerAppearance, placeVisitLabel } from "./mapPresentation";
 import { usePlaceFilters } from "./usePlaceFilters";
 const empty = (category: PlaceCategory): PlaceInput => ({
   category,
@@ -259,7 +260,10 @@ export function PlacesPanel({
       >
         {selected ? (
           <>
-            <PlaceDetails place={selected} onError={setError} />
+            <PlaceDetails place={selected} onError={setError}>
+              <PlaceVisitAction place={selected} db={db} pending={snapshot.pending}
+                mutate={mutate} busy={busy} readOnly={readOnly} onError={setError} />
+            </PlaceDetails>
             <Text style={ui.caption}>
               {queued
                 ? (queued.error ?? "Spremljeno na uređaju · čeka slanje")
@@ -279,43 +283,20 @@ export function PlacesPanel({
               />
             ) : null}
             {editable ? (
-              <>
+              <View style={ui.row}>
                 <Button
-                  title={
-                    selected.visited
-                      ? "Vrati na popis za posjetiti"
-                      : "Označi posjećenim"
-                  }
-                  icon="check"
-                  variant="secondary"
+                  title="Uredi mjesto"
+                  variant="ghost"
                   disabled={busy}
-                  onPress={() =>
-                    mutate(() =>
-                      savePlace(
-                        db,
-                        tripId,
-                        { ...selected, visited: !selected.visited },
-                        randomUUID,
-                        selected.id,
-                      ),
-                    )
-                  }
+                  onPress={() => edit(selected)}
                 />
-                <View style={ui.row}>
-                  <Button
-                    title="Uredi mjesto"
-                    variant="ghost"
-                    disabled={busy}
-                    onPress={() => edit(selected)}
-                  />
-                  <Button
-                    title="Obriši mjesto"
-                    variant="danger"
-                    disabled={busy}
-                    onPress={() => remove(selected)}
-                  />
-                </View>
-              </>
+                <Button
+                  title="Obriši mjesto"
+                  variant="danger"
+                  disabled={busy}
+                  onPress={() => remove(selected)}
+                />
+              </View>
             ) : null}
           </>
         ) : null}
@@ -366,7 +347,7 @@ export function PlacesPanel({
               <View style={ui.flex}>
                 <Text style={ui.subheading}>{place.name}</Text>
                 <Text style={ui.muted}>
-                  {place.visited ? "Posjećeno" : "Za posjetiti"}
+                  {placeVisitLabel(place.visited)}
                   {place.address ? ` · ${place.address}` : ""}
                 </Text>
                 {!place.location ? <Text style={ui.caption}>Bez položaja na karti · pronađi mjesto u obrascu</Text> : null}
