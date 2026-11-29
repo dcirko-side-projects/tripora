@@ -21,6 +21,9 @@ The [initial Linux CI](https://github.com/dcirko-side-projects/tripora/actions/r
 completed the WebKit navigation cases. Its final error check exposed a test
 that disconnected the network while media cleanup was still running.
 The PWA test now waits for the in-page sync message to clear before going offline.
+The [final Linux CI](https://github.com/dcirko-side-projects/tripora/actions/runs/46268950680)
+passed both jobs and all 37 Chromium/WebKit PWA scenarios after the test-only
+adjustments for sync and schedule date selection.
 
 Source [365142c](https://github.com/dcirko-side-projects/tripora/commit/365142c034d051f78a128bae82ac640d7c3e8b9e)
 was pushed to `codex/offline-foundation`.
@@ -30,15 +33,19 @@ went live at 14:30 CET. Public liveness and database readiness returned HTTP
 Public Chromium and WebKit loaded the login shell offline and verified that
 the worker cached only public assets. The WebKit iPhone 15 profile passed
 the [update URL](https://tripora-l4c7.onrender.com/?update=20261129), viewport
-configuration and settings control bounds at 320 and 390 px.
+configuration and settings control bounds at 320 and 390 px. A manual check
+from settings correctly reported that the current version was up to date.
 
 Android Gradle Release produced `local-data/hosted-beta/Tripora-21.apk`
 (`local.tripora.beta`, `0.1.0-beta21`, all four ABIs). Its signer matches
 beta 20 and its bundle targets the hosted API. APK SHA-256
 `e4e9c499754e00c2080ca32e964010759fed877fbd9b224d38fd704bfa3c802e`.
-ADB found no connected Android. The next physical check is an in-place
-upgrade on Samsung plus the Back gesture and safe-area layout on an
-installed iPhone PWA.
+ADB installed beta 21 in the main profile of a physical Samsung Galaxy S25+
+(SM-S936B), where the previous package was absent. Package version and cold
+launch passed. Android Back key and edge gesture closed the password recovery
+form and kept the login root open. The remaining device checks are signed-in
+trip navigation on Android and Back and safe-area layout on an installed
+iPhone PWA.
 
 ## Place visit status on maps and in the schedule — 2026-11-28
 
