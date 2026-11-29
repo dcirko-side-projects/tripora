@@ -38,7 +38,7 @@ test("App UI: auth, trips, category views, offline place edits, invitations and 
     },
     async signIn(email, password, register) {
       authCalls.push({email,register});
-      if (loginFailure) throw new Error("Synthetic rejected login");
+      if (loginFailure) throw new ApiError(401);
       selected = { id: email, email, scope: email, server: "synthetic" };
       return selected;
     },
@@ -291,7 +291,18 @@ test("App UI: auth, trips, category views, offline place edits, invitations and 
     await run(() => {
       renderer = create(React.createElement(module.exports.default));
     });
-    await fill('E-mail','a@example.test');await fill('Lozinka','Synthetic!123');loginFailure=true;await press('Prijavi se');assert.match(text(),/Synthetic rejected login/);assert.equal(selected,null);loginFailure=false;await press('Kreiraj račun');await press('Registriraj se');assert.ok(authCalls.some(c=>c.email==='a@example.test'&&c.register));
+    await fill("E-mail", "wrong@example.test");
+    await fill("Lozinka", "Synthetic!123");
+    loginFailure = true;
+    await press("Prijavi se");
+    assert.equal(selected, null);
+    assert.ok(!text().includes("Obnovi prijavu"));
+    assert.equal(renderer.root.findAllByType("TextInput").find(n => n.props.accessibilityLabel === "E-mail").props.editable, true);
+    await fill("E-mail", "a@example.test");
+    loginFailure = false;
+    await press("Kreiraj račun");
+    await press("Registriraj se");
+    assert.ok(authCalls.some(c => c.email === "a@example.test" && c.register));
     assert.match(text(), /Moja putovanja/);
     assert.ok(!button("Spremi putovanje"));
     assert.ok(!button("Dodaj mjesto"));

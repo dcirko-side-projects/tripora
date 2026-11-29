@@ -1,7 +1,7 @@
 import { LocalDatabase } from './localStore';
 import { ACCESS_REMOVED, accountSnapshot, acknowledge, applyPage, markSyncError, pendingTripChanges, SyncedTrip, TripAccess } from './accountStore';
 export class ApiError extends Error {
-  constructor(public status: number, public body: { code?: string; current?: SyncedTrip | import('./placeStore').Place | import('./entryStore').Entry } = {}) {
+  constructor(public status: number, public body: { code?: string; detail?: string; current?: SyncedTrip | import('./placeStore').Place | import('./entryStore').Entry } = {}) {
     super(status === 401 ? 'Prijava je istekla. Prijavi se ponovno; lokalne promjene su sačuvane.' :
       body.code === 'email_confirmation_required' ? 'Račun je kreiran. Potvrdi e-mail prije prijave.' :
       body.code === 'invalid_confirmation' ? 'Kod za potvrdu nije valjan ili je istekao. Zatraži novu potvrdu.' :

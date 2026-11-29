@@ -32,6 +32,26 @@ function fixture() {
   return { disk, calls, pauses, session, expire() { now += 900000; }, signIn: who => session.signIn(`${who}@example.test`, 'Synthetic!123', false) };
 }
 
+test('rejected credentials, unconfirmed email and lockout are distinct from session expiry', async () => {
+  const f = fixture();
+  for (const [detail, message] of [
+    ['Failed', /Provjeri e-mail i lozinku/],
+    ['NotAllowed', /Potvrdi e-mail prije prijave/],
+    ['LockedOut', /privremeno zaključana/],
+    [undefined, /Provjeri e-mail i lozinku/],
+  ]) {
+    f.pauses.set('/auth/login?useCookies=false', async () => response({ detail }, 401));
+    await assert.rejects(f.signIn('a'), error => !unauthorized(error) && message.test(error.message));
+    assert.equal(f.disk.value, null);
+  }
+  f.pauses.delete('/auth/login?useCookies=false');
+  f.pauses.set('/auth/me', async () => response({}, 401));
+  await assert.rejects(f.signIn('a'), /Server nije potvrdio novu sesiju/);
+  assert.equal(f.disk.value, null);
+  f.pauses.delete('/auth/me');
+  assert.equal((await f.signIn('a')).email, 'a@example.test');
+});
+
 for (const stage of ['read', 'scope']) {
   test(`logout during session restore ${stage} cannot reactivate stored credentials`, async () => {
     const f = fixture();

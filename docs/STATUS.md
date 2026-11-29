@@ -2,6 +2,21 @@
 
 Updated: 2026-11-29. Development branch: codex/offline-foundation.
 
+## Android login report — 2026-11-29
+
+The user confirmed a fresh login in Chrome and then confirmed that the
+installed Android app could sign in again. The exact cause of the original
+Android rejection was not established. The public API and database were ready
+and a synthetic rejected login returned Identity's `Failed` response.
+
+A local client fix keeps the email editable after a rejected sign-in and
+shows distinct messages for credential failure, unconfirmed email, lockout
+and a rejected new session. Expiry of an existing session still preserves
+local work and requests reauthentication. TypeScript, 96 mobile tests,
+Android/iOS/web exports, 53 PostgreSQL/HTTP scenarios and 19 Chromium
+PWA scenarios passed, including correcting a rejected sign-in and signing
+in successfully. The user's recovery was confirmed on beta 21.
+
 ## Mobile back navigation and PWA settings — 2026-11-29
 
 Android Back returns through visited screens and stays in the app at the root.

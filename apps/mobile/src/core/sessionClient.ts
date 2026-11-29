@@ -3,6 +3,7 @@ import { ApiError } from './sync';
 export type Account = { id: string; email: string; server: string; scope: string };
 type Tokens = { accessToken: string; refreshToken: string; expiresIn: number };
 type Session = Account & { accessToken: string; refreshToken: string; expiresAt: number };
+const loginPath = '/auth/login?useCookies=false';
 export interface SessionStorage { read(): Promise<string | null>; write(value: string): Promise<void>; clear(): Promise<void> }
 export type Requester = (url: string, options?: RequestInit) => Promise<Response>;
 export class SessionClient {
@@ -96,8 +97,21 @@ export class SessionClient {
       this.assertGeneration(generation);
       if (options.requireConfirmedEmail) throw new ApiError(403, { code: 'email_confirmation_required' });
     }
-    const tokens = await this.call<Tokens>('/auth/login?useCookies=false', { email: email.trim(), password });
-    const user = await this.call<{ id: string; email: string }>('/auth/me', undefined, tokens.accessToken);
+    const tokens = await this.call<Tokens>(loginPath, { email: email.trim(), password }).catch(cause => {
+      if (!(cause instanceof ApiError) || cause.status !== 401) throw cause;
+      switch (cause.body.detail) {
+        case 'LockedOut':
+          throw new Error('Prijava je privremeno zaključana. Pričekaj pet minuta pa pokušaj ponovno.');
+        case 'NotAllowed':
+          throw new Error('Potvrdi e-mail prije prijave. U aplikaciji odaberi „Potvrdi e-mail”.');
+        default:
+          throw new Error('Prijava nije uspjela. Provjeri e-mail i lozinku pa pokušaj ponovno.');
+      }
+    });
+    const user = await this.call<{ id: string; email: string }>('/auth/me', undefined, tokens.accessToken).catch(cause => {
+      if (!(cause instanceof ApiError) || cause.status !== 401) throw cause;
+      throw new Error('Server nije potvrdio novu sesiju. Pričekaj trenutak pa pokušaj ponovno.');
+    });
     const next: Session = { ...user, server: this.baseUrl, scope: await this.scopeFor(this.baseUrl + '|' + user.id),
       accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, expiresAt: this.now() + tokens.expiresIn * 1000 };
     if (generation !== this.generation) throw new ApiError(401);

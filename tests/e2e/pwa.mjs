@@ -129,6 +129,10 @@ try {
       console.log(name + ' storage capabilities: ' + JSON.stringify(capabilities));
       await page.getByLabel('E-mail', { exact: true }).waitFor({ timeout: 25000 });
       assert.equal(await page.evaluate(() => crossOriginIsolated), true);
+      await page.getByLabel('E-mail', { exact: true }).fill('unknown-' + name + '@example.test');
+      await page.getByLabel('Lozinka', { exact: true }).fill(loginPassword);
+      await page.getByRole('button', { name: 'Prijavi se', exact: true }).click();
+      await page.getByText('Prijava nije uspjela. Provjeri e-mail i lozinku pa pokušaj ponovno.', { exact: true }).waitFor();
       await page.getByLabel('E-mail', { exact: true }).fill(email);
       await page.getByLabel('Lozinka', { exact: true }).fill(loginPassword);
       await page.getByRole('button', { name: 'Prijavi se', exact: true }).click();

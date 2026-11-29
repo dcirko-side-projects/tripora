@@ -281,7 +281,9 @@ function Home({ appSettings, updateNotice }: AppProps) {
     } catch (cause) {
       if (cause instanceof ApiError && cause.body.code === 'email_confirmation_required') {
         setMessage(cause.message); setRegister(false); setPassword('');
-      } else fail(cause);
+      } else {
+        setError(actionError(cause));
+      }
     } finally {
       locked.current = false;
       setBusy(false);
