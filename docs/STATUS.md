@@ -32,8 +32,10 @@ Android Gradle Release produced `local-data/hosted-beta/Tripora-22.apk`
 beta 21, and the embedded bundle contains the new messages and hosted origin.
 APK SHA-256
 `87cf191a727367b5a4e849f3a5109f31d4f7b6808f366a31666673a0ab4218ca`.
-ADB did not detect a connected Android. The next device check is a
-retaining upgrade on Samsung and a cold start with the existing session.
+ADB upgraded the existing beta 21 installation on a physical Samsung Galaxy
+S25+ (SM-S936B). The package reports beta 22 with the original installation
+timestamp. A cold launch restored the existing signed-in Trips screen.
+The next device check is the installed iPhone PWA update and layout.
 
 ## Mobile back navigation and PWA settings — 2026-11-29
 
