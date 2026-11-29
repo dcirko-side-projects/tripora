@@ -2,20 +2,38 @@
 
 Updated: 2026-11-29. Development branch: codex/offline-foundation.
 
-## Android login report — 2026-11-29
+## Sign-in rejection messages and Android beta 22 — 2026-11-29
 
 The user confirmed a fresh login in Chrome and then confirmed that the
 installed Android app could sign in again. The exact cause of the original
 Android rejection was not established. The public API and database were ready
 and a synthetic rejected login returned Identity's `Failed` response.
 
-A local client fix keeps the email editable after a rejected sign-in and
+The client keeps the email editable after a rejected sign-in and
 shows distinct messages for credential failure, unconfirmed email, lockout
 and a rejected new session. Expiry of an existing session still preserves
 local work and requests reauthentication. TypeScript, 96 mobile tests,
 Android/iOS/web exports, 53 PostgreSQL/HTTP scenarios and 19 Chromium
 PWA scenarios passed, including correcting a rejected sign-in and signing
 in successfully. The user's recovery was confirmed on beta 21.
+Both [Linux CI jobs](https://github.com/dcirko-side-projects/tripora/actions/runs/46270482682)
+passed, including all 37 Chromium/WebKit PWA scenarios.
+
+Source [67242d7](https://github.com/dcirko-side-projects/tripora/commit/67242d703521d77a06e53d6a65425f95af7c8417)
+was pushed and the [Render deployment](https://dashboard.render.com/web/srv-dbj16huc6qcc73b6e3a0/deploys/dep-dc630hajnfac73dgnkk0)
+went live at 15:02 CET. Public liveness and database readiness returned HTTP
+200. Chromium and the WebKit iPhone 15 profile verified the new message
+after a synthetic rejected login, that the email remains editable and that
+the shell opens offline. The worker precaches
+`index-3a254d8ba6f1f392755c328a895e541c.js`.
+
+Android Gradle Release produced `local-data/hosted-beta/Tripora-22.apk`
+(`local.tripora.beta`, `0.1.0-beta22`, all four ABIs). The signer matches
+beta 21, and the embedded bundle contains the new messages and hosted origin.
+APK SHA-256
+`87cf191a727367b5a4e849f3a5109f31d4f7b6808f366a31666673a0ab4218ca`.
+ADB did not detect a connected Android. The next device check is a
+retaining upgrade on Samsung and a cold start with the existing session.
 
 ## Mobile back navigation and PWA settings — 2026-11-29
 
