@@ -17,13 +17,28 @@ passed all 19 PWA scenarios, including tab, sheet and fullscreen-map Back.
 Both Chromium and WebKit passed the legacy worker upgrade test. Windows
 WebKit passed the settings and Back checks for global tabs and invitation
 sheet, then hit its previously observed internal error on offline reload.
+The [initial Linux CI](https://github.com/dcirko-side-projects/tripora/actions/runs/46267652882)
+completed the WebKit navigation cases. Its final error check exposed a test
+that disconnected the network while media cleanup was still running.
+The PWA test now waits for the in-page sync message to clear before going offline.
+
+Source [365142c](https://github.com/dcirko-side-projects/tripora/commit/365142c034d051f78a128bae82ac640d7c3e8b9e)
+was pushed to `codex/offline-foundation`.
+The [Render deployment](https://dashboard.render.com/web/srv-dbj16huc6qcc73b6e3a0/deploys/dep-dc62hdh5efls73a9nrv0)
+went live at 14:30 CET. Public liveness and database readiness returned HTTP
+200. The new worker precaches `index-879bcf1b43b4eb110b1a28bf6a20f4a1.js`.
+Public Chromium and WebKit loaded the login shell offline and verified that
+the worker cached only public assets. The WebKit iPhone 15 profile passed
+the [update URL](https://tripora-l4c7.onrender.com/?update=20261129), viewport
+configuration and settings control bounds at 320 and 390 px.
 
 Android Gradle Release produced `local-data/hosted-beta/Tripora-21.apk`
 (`local.tripora.beta`, `0.1.0-beta21`, all four ABIs). Its signer matches
 beta 20 and its bundle targets the hosted API. APK SHA-256
 `e4e9c499754e00c2080ca32e964010759fed877fbd9b224d38fd704bfa3c802e`.
-The next physical check is an in-place upgrade on Samsung plus the Back
-gesture and safe-area layout on an installed iPhone PWA.
+ADB found no connected Android. The next physical check is an in-place
+upgrade on Samsung plus the Back gesture and safe-area layout on an
+installed iPhone PWA.
 
 ## Place visit status on maps and in the schedule — 2026-11-28
 

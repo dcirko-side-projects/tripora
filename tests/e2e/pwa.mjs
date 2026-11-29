@@ -118,6 +118,7 @@ try {
     browser = context.browser();
     let page = await context.newPage();
     page.setDefaultTimeout(30000);
+    const waitForSyncToFinish = () => page.getByText('Sinkronizacija traje u pozadini.', { exact: false }).waitFor({ state: 'hidden' });
     const errors = []; page.on('pageerror', error => { errors.push(error.message); console.error(error.stack); });
     if (process.env.TRIPORA_PWA_DEBUG) page.on('requestfailed', request => console.log(name + ' failed request: ' + new URL(request.url()).pathname + ' ' + request.failure()?.errorText));
     page.on('response', response => { if (response.status() >= 500) console.log(name + ' HTTP ' + response.status() + ' ' + new URL(response.url()).pathname); });
@@ -153,6 +154,7 @@ try {
       const second = await context.newPage(); await second.goto(base);
       await second.getByText('Tripora je već otvorena', { exact: false }).waitFor(); await second.close();
       pass(name + ': second tab cannot overwrite the active account database');
+      await waitForSyncToFinish();
       await context.setOffline(true); await page.reload();
       await page.getByRole('button', { name: 'Novo putovanje', exact: true }).waitFor();
       await page.getByRole('button', { name: 'Novo putovanje', exact: true }).click();
@@ -287,8 +289,8 @@ try {
       assert.equal(image.status, 200); assert.match(image.data.sha256, /^[a-f0-9]{64}$/i);
       assert.equal((await api('/api/media/' + memory.data.mediaId)).status, 401);
       assert.ok(uploadCalls >= 2); assert.equal(entries.data.items.filter(e => e.tripId === savedTrip.id && e.feature === 'memory').length, 1);
-      // The outbox can reach zero before the last metadata pull finishes.
-      await page.getByText('Sinkroniziram…', { exact: true }).waitFor({ state: 'hidden' });
+      // The outbox can reach zero before metadata pull and media cleanup finish.
+      await waitForSyncToFinish();
       pass(name + ': photo upload lost acknowledgement survives reload/retry without duplicate memory; anonymous photo denied');
 
       // Competing real server edit while this browser edits the old version offline.
@@ -503,6 +505,7 @@ try {
           assert.equal(new URL(await page.evaluate(() => window.triporaTestMapsUrl)).pathname, '/directions');
         }
         await click('Zatvori obrazac');
+        await page.getByRole('heading', { name: title, exact: true, includeHidden: true }).waitFor({ state: 'detached' });
       }
       const allSaved = ['Synthetic dining', 'Synthetic evening', 'Synthetic hotel', 'Synthetic marker'];
       await downloadPlaces('Izvezi mjesta putovanja', 'trip', allSaved);
@@ -510,8 +513,9 @@ try {
       assert.equal(await page.evaluate(() => window.triporaTestGps.stopped), 3);
       for (const date of ['Dan 1. 6. 2027.', 'Dan 2. 6. 2027.']) {
         await tab(date);
+        await page.getByText(date.slice(4), { exact: true }).waitFor();
         await click('Dodaj spremljeno mjesto');
-        await page.getByRole('textbox', { name: 'Pretraži mjesta za dodavanje', exact: true }).fill('synthetic hotel');
+        await page.getByRole('dialog').getByLabel('Pretraži mjesta za dodavanje', { exact: true }).fill('synthetic hotel');
         assert.equal(await page.getByRole('button', { name: 'Synthetic dining', exact: true }).count(), 0);
         await click('Synthetic hotel');
         await page.getByRole('heading', { name: 'Dodaj spremljeno mjesto', exact: true, includeHidden: true }).waitFor({ state: 'detached' });
@@ -614,6 +618,7 @@ try {
       await tab('Sinkronizacija');
       await click('Sinkroniziraj');
       await page.getByText('0 na čekanju', { exact: true }).waitFor();
+      await waitForSyncToFinish();
       await tab('Putovanja');
       await context.setOffline(true);
       await page.reload();
@@ -632,6 +637,7 @@ try {
       await tab('Sinkronizacija');
       await click('Sinkroniziraj');
       await page.getByText('0 na čekanju', { exact: true }).waitFor();
+      await waitForSyncToFinish();
       await tab('Putovanja');
       await context.setOffline(true); await page.reload();
       await page.getByRole('button', { name: 'Otvori putovanje PWA local conflict ' + name, exact: true }).click();
@@ -664,6 +670,7 @@ try {
       assert.equal((await api('/api/places/pull', tokens.accessToken)).data.items.find(p => p.id === placeId).deleted, true);
       pass(name + ': offline deletion survives logout/account switch; second account is isolated and original tombstone syncs');
 
+      await waitForSyncToFinish();
       await context.setOffline(true);
       await page.getByRole('tab', { name: 'Putovanja', exact: true }).click();
       await page.getByRole('button', { name: 'Novo putovanje', exact: true }).click();
