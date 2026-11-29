@@ -478,6 +478,10 @@ try {
       await page.getByRole('region', { name: 'Karta spremljenih mjesta', exact: true }).waitFor();
       const click = (title, scope = page) => scope.getByRole('button', { name: title, exact: true }).click();
       const tab = title => page.getByRole('tab', { name: title, exact: true }).click();
+      async function choosePlanDay(date) {
+        await page.getByRole('tab', { name: 'Dan ' + date, exact: true }).press('Enter');
+        await page.getByText(date, { exact: true }).waitFor();
+      }
       async function downloadPlaces(title, kind, expected) {
         await click(title);
         for (const [label, extension] of [['Izvezi popis (JSON)', '.json'], ['Izvezi oznake karte (GeoJSON)', '.geojson'], ['Izvezi GeoJSON bez bilješki', '-bez-biljeski.geojson']]) {
@@ -511,9 +515,8 @@ try {
       await downloadPlaces('Izvezi mjesta putovanja', 'trip', allSaved);
       await tab('Plan');
       assert.equal(await page.evaluate(() => window.triporaTestGps.stopped), 3);
-      for (const date of ['Dan 1. 6. 2027.', 'Dan 2. 6. 2027.']) {
-        await tab(date);
-        await page.getByText(date.slice(4), { exact: true }).waitFor();
+      for (const date of ['1. 6. 2027.', '2. 6. 2027.']) {
+        await choosePlanDay(date);
         await click('Dodaj spremljeno mjesto');
         await page.getByRole('dialog').getByLabel('Pretraži mjesta za dodavanje', { exact: true }).fill('synthetic hotel');
         assert.equal(await page.getByRole('button', { name: 'Synthetic dining', exact: true }).count(), 0);
@@ -570,7 +573,7 @@ try {
       await tab('Raspored');
       const hotelRow = page.getByRole('button', { name: 'Otvori aktivnost Synthetic hotel', exact: true });
       await hotelRow.getByText('Smještaj · Posjećeno', { exact: true }).waitFor();
-      await tab('Dan 1. 6. 2027.');
+      await choosePlanDay('1. 6. 2027.');
       await hotelRow.getByText('Smještaj · Posjećeno', { exact: true }).waitFor();
       await click('Otvori aktivnost Synthetic hotel');
       await click('Vrati na popis za posjetiti');
@@ -584,15 +587,14 @@ try {
       const hotelPlace = page.getByRole('button', { name: 'Otvori mjesto Synthetic hotel', exact: true });
       await hotelPlace.getByText('Za posjetiti', { exact: true }).waitFor();
       await tab('Plan');
-      await tab('Dan 1. 6. 2027.');
+      await choosePlanDay('1. 6. 2027.');
       await click('Otvori aktivnost Synthetic hotel');
       await click('Ukloni iz rasporeda');
       await click('Ukloni iz rasporeda', page.getByRole('alertdialog'));
       // The underlying schedule is hidden from role queries until the activity sheet closes.
       await page.getByRole('heading', { name: 'Aktivnost', exact: true, includeHidden: true }).waitFor({ state: 'detached' });
       await page.getByRole('button', { name: 'Otvori aktivnost Synthetic hotel', exact: true }).waitFor({ state: 'detached' });
-      await tab('Dan 2. 6. 2027.');
-      await page.getByText('2. 6. 2027.', { exact: true }).waitFor();
+      await choosePlanDay('2. 6. 2027.');
       await page.getByRole('button', { name: 'Otvori aktivnost Synthetic hotel', exact: true }).waitFor();
       pass(name + ': map visit badge and action update in place, honor filters and share status with both scheduled days and saved places');
       await tab('Pregled');
