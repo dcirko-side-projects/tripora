@@ -1,6 +1,29 @@
 # Current status — mobile UX redesign and phase 9 preparation
 
-Updated: 2026-11-28. Development branch: codex/offline-foundation.
+Updated: 2026-11-29. Development branch: codex/offline-foundation.
+
+## Mobile back navigation and PWA settings — 2026-11-29
+
+Android Back returns through visited screens and stays in the app at the root.
+Browser Back closes the topmost form, confirmation or fullscreen map, then
+returns through visited screens. The permanent branded header is gone.
+Trip screens retain their navigation and sync controls. On the PWA, app
+settings on login and Account contain installation help and manual version
+checking. A waiting update still shows an actionable notice.
+
+TypeScript, 95 mobile tests, Android/iOS/web exports, API Release build and
+liveness, 53 PostgreSQL/HTTP scenarios and the backup guard passed. Chromium
+passed all 19 PWA scenarios, including tab, sheet and fullscreen-map Back.
+Both Chromium and WebKit passed the legacy worker upgrade test. Windows
+WebKit passed the settings and Back checks for global tabs and invitation
+sheet, then hit its previously observed internal error on offline reload.
+
+Android Gradle Release produced `local-data/hosted-beta/Tripora-21.apk`
+(`local.tripora.beta`, `0.1.0-beta21`, all four ABIs). Its signer matches
+beta 20 and its bundle targets the hosted API. APK SHA-256
+`e4e9c499754e00c2080ca32e964010759fed877fbd9b224d38fd704bfa3c802e`.
+The next physical check is an in-place upgrade on Samsung plus the Back
+gesture and safe-area layout on an installed iPhone PWA.
 
 ## Place visit status on maps and in the schedule — 2026-11-28
 

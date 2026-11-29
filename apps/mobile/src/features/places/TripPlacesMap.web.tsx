@@ -8,6 +8,7 @@ import { tokens, ui } from '../../ui/theme';
 import { FullscreenMapFrame } from './FullscreenMapFrame';
 import { locationColor, type LocationFix } from './locationTypes';
 import { useMapLocation } from './useMapLocation';
+import { useBackLayer } from '../../ui/useBackLayer';
 type Config = { tileUrl: string; attribution: string; attributionUrl: string };
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 function WebMap({ places, config, fullscreen, onSelect, selectedId, viewport, mapRef, fix }: {
@@ -119,6 +120,10 @@ export function TripPlacesMap({ places, scopeKey, api, onSelect, filters, fullsc
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
+  useBackLayer(fullscreen && !!config && !error, () => {
+    setFullscreen(false);
+    return true;
+  });
   const [selectedId, setSelectedId] = useState<string>();
   const mapRef = useRef<L.Map>(null);
   const location = useMapLocation(point => {

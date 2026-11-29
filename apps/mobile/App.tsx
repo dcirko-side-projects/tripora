@@ -1,5 +1,5 @@
 import { Alert } from "./src/ui/alert";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   AppState,
   BackHandler,
@@ -72,6 +72,7 @@ import { DateField } from "./src/ui/DateField";
 import { Icon } from "./src/ui/Icon";
 import { dateValue, displayDate } from "./src/ui/dates";
 import { tokens, ui } from "./src/ui/theme";
+import { useScreenHistory } from "./src/ui/useScreenHistory";
 import {
   TripOverviewScreen,
   TripOfflineStatus,
@@ -96,7 +97,9 @@ const emptyInput: TripInput = {
   endDate: "",
 };
 const emptySnapshot: AccountSnapshot = { trips: [], pending: [], cursor: 0 };
-function Home() {
+type AppProps = { appSettings?: ReactNode; updateNotice?: ReactNode };
+
+function Home({ appSettings, updateNotice }: AppProps) {
   const [account, setAccount] = useState<Account | null>(null);
   const [snapshot, setSnapshot] = useState(emptySnapshot);
   const [places, setPlaces] = useState<PlaceSnapshot>({
@@ -113,9 +116,6 @@ function Home() {
   const mediaIO = useRef<MediaIO | null>(null);
   const [input, setInput] = useState(emptyInput);
   const [editing, setEditing] = useState<string | undefined>();
-  const [screen, setScreen] = useState<"trips" | "sync" | "account">("trips");
-  const [tripId, setTripId] = useState<string>();
-  const [section, setSection] = useState<TripSection>("overview");
   const [planPlace, setPlanPlace] = useState<Place>();
   const [joinOpen, setJoinOpen] = useState(false);
   const [reauthHidden, setReauthHidden] = useState(false);
@@ -124,6 +124,8 @@ function Home() {
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState("");
   const [busy, setBusy] = useState(false);
+  const navigation = useScreenHistory(busy);
+  const { current: { screen, tripId, section }, removeVisits } = navigation;
   const [formOpen, setFormOpen] = useState(false);
   const [register, setRegister] = useState(false);
   const [reauth, setReauth] = useState(false);
@@ -165,9 +167,7 @@ function Home() {
     setFormOpen(false);
     setInput(emptyInput);
     setInviteCode("");
-    setTripId(undefined);
-    setScreen("trips");
-    setSection("overview");
+    removeVisits(() => true);
     setPlanPlace(undefined);
     setReauthHidden(false);
     setSyncError("");
@@ -302,8 +302,7 @@ function Home() {
         const cleanup = await Promise.allSettled([deleteAccountDatabase(deletedScope), deleteNativeMediaScope(deletedScope)]);
         if (cleanup.some(result => result.status === 'rejected')) cleanupError = true;
       }
-      setTripId(undefined);
-      setScreen("trips");
+      removeVisits(() => true);
       setPlanPlace(undefined);
       setJoinOpen(false);
       setReauthHidden(false);
@@ -552,6 +551,13 @@ function Home() {
     );
   }
   const trip = snapshot.trips.find((t) => t.id === tripId);
+  useEffect(() => {
+    const available = new Set(snapshot.trips.map(t => t.id));
+    removeVisits(visit => !!visit.tripId && !available.has(visit.tripId));
+  }, [snapshot.trips, removeVisits]);
+  useEffect(() => {
+    if (section !== "plan") setPlanPlace(undefined);
+  }, [section]);
   async function updateCover(remove: boolean) {
     const db = connection.current?.db;
     const io = mediaIO.current;
@@ -581,47 +587,35 @@ function Home() {
     "settings",
   ];
   function navigate(next: TripSection) {
-    setSection(next);
-    if (next !== "plan") setPlanPlace(undefined);
+    if (trip) navigation.open({ screen: "trips", tripId: trip.id, section: next });
     setError("");
     setMessage("");
   }
-  function back() {
-    if (busy) return true;
-    if (formOpen) {
-      setFormOpen(false);
-      return true;
-    }
-    if (trip) {
-      if (moreSections.includes(section) && section !== "more")
-        setSection("more");
-      else if (section !== "overview") setSection("overview");
-      else setTripId(undefined);
-      return true;
-    }
-    if (screen !== "trips") {
-      setScreen("trips");
-      return true;
-    }
-    return false;
-  }
   useEffect(() => {
+    if (Platform.OS !== "android") return;
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
-      back,
+      () => {
+        navigation.back();
+        return true;
+      },
     );
     return () => subscription.remove();
-  }, [tripId, section, screen, formOpen, busy]);
+  }, [navigation.back]);
   function openTrip(id: string) {
-    setTripId(id);
-    setSection("overview");
+    navigation.open({ screen: "trips", tripId: id, section: "overview" });
     setPlanPlace(undefined);
     setError("");
     setMessage("");
   }
-  function openSync() {
-    setTripId(undefined);
-    setScreen("sync");
+  function openGlobal(next: typeof screen) {
+    navigation.open({ screen: next, section: "overview" });
+    setError("");
+    setMessage("");
+  }
+  const openSync = () => openGlobal("sync");
+  function exitTrip() {
+    removeVisits(() => true);
   }
   function newTrip() {
     setEditing(undefined);
@@ -774,6 +768,7 @@ function Home() {
           internet.
         </Text>
       </View>
+      {appSettings}
     </View>
   );
   const workProps =
@@ -801,23 +796,21 @@ function Home() {
   return (
     <SafeAreaView style={ui.safe}>
       <StatusBar style="dark" />
-      {account && (!reauth || reauthHidden) ? (
-        <View style={styles.header}>
-          {trip ? (
-            <Button
-              title={section === "overview" ? "Sva putovanja" : "Natrag"}
-              icon="back"
-              variant="ghost"
-              disabled={busy}
-              onPress={back}
-            />
-          ) : (
-            <Text style={ui.eyebrow}>TRIPORA</Text>
-          )}
+      {account && (!reauth || reauthHidden) && navigation.canGoBack ? (
+        <View style={styles.navigationBar}>
+          <Button
+            title={trip && section === "overview" ? "Sva putovanja" : "Natrag"}
+            icon="back"
+            variant="ghost"
+            disabled={busy}
+            onPress={trip && section === "overview" ? exitTrip : navigation.back}
+          />
           <View style={ui.flex} />
-          <Pressable
+          {trip && <Pressable
             accessibilityRole="button"
             accessibilityLabel="Status sinkronizacije"
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
             onPress={openSync}
             style={styles.statusPill}
           >
@@ -837,7 +830,7 @@ function Home() {
                     ? "Treba pažnju"
                     : "Na uređaju"}
             </Text>
-          </Pressable>
+          </Pressable>}
         </View>
       ) : null}
       <KeyboardAvoidingView
@@ -849,6 +842,7 @@ function Home() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={ui.page}
         >
+          {updateNotice}
           {error ? <FormError message={error} /> : null}
           {message ? (
             <Text accessibilityLiveRegion="polite" style={ui.caption}>
@@ -974,7 +968,7 @@ function Home() {
                   mutate={mutatePlace}
                   onPlan={(place) => {
                     setPlanPlace(place);
-                    setSection("plan");
+                    navigate("plan");
                   }}
                 />
               ) : null}
@@ -1150,6 +1144,7 @@ function Home() {
                     onPress={confirmLogout}
                   />
                   <DeleteAccountPanel client={sessionClient} pending={pendingCount} onDeleted={async pending => { await activeSync.current?.catch(() => {}); await logout(account.scope, pending); }} />
+                  {appSettings}
                   <Text style={ui.caption}>
                     Razvojna verzija 0.1.0 · koristi probne podatke. Za potvrdu
                     i oporavak računa potrebna je mreža.
@@ -1395,11 +1390,7 @@ function Home() {
           <BottomNav
             items={globalTabs}
             value={screen}
-            onChange={(next) => {
-              setScreen(next);
-              setError("");
-              setMessage("");
-            }}
+            onChange={openGlobal}
             disabled={busy}
           />
         )
@@ -1488,21 +1479,21 @@ function Home() {
     </SafeAreaView>
   );
 }
-export default function App() {
+export default function App(props: AppProps) {
   return (
     <SafeAreaProvider>
-      <Home />
+      <Home {...props} />
     </SafeAreaProvider>
   );
 }
 const styles = StyleSheet.create({
   ...ui,
-  header: {
+  navigationBar: {
     backgroundColor: tokens.color.surface,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    minHeight: 60,
+    minHeight: 48,
     borderBottomWidth: 1,
     borderBottomColor: tokens.color.border,
     gap: 8,

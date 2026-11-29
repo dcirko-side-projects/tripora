@@ -134,6 +134,22 @@ try {
       await page.getByRole('button', { name: 'Novo putovanje', exact: true }).waitFor();
       await page.waitForFunction(async () => Boolean((await navigator.serviceWorker.getRegistration())?.active));
       pass(name + ': actual SQLite bootstrap, persistent login and service worker installed');
+      const manualUpdate = page.getByRole('button', { name: 'Provjeri novu verziju', exact: true });
+      assert.equal(await manualUpdate.count(), 0);
+      await page.getByRole('tab', { name: 'Račun', exact: true }).click();
+      await page.getByText('Postavke aplikacije', { exact: true }).click();
+      await manualUpdate.waitFor();
+      await page.getByRole('tab', { name: 'Sinkronizacija', exact: true }).click();
+      await page.goBack();
+      await page.getByRole('heading', { name: 'Tvoj račun', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Pridruži se putovanju', exact: true }).click();
+      await page.getByRole('dialog').getByLabel('Kod pozivnice', { exact: true }).waitFor();
+      await page.goBack();
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await page.getByRole('heading', { name: 'Tvoj račun', exact: true }).waitFor();
+      await page.goBack();
+      await page.getByRole('heading', { name: 'Moja putovanja', exact: true }).waitFor();
+      pass(name + ': app settings and browser history across global tabs and invitation sheet');
       const second = await context.newPage(); await second.goto(base);
       await second.getByText('Tripora je već otvorena', { exact: false }).waitFor(); await second.close();
       pass(name + ': second tab cannot overwrite the active account database');
@@ -158,6 +174,12 @@ try {
       await page.getByRole('button', { name: /Otvori putovanje PWA Offline/ }).waitFor();
       const openOfflineTrip = () => page.getByRole('button', { name: /Otvori putovanje PWA Offline/ }).click();
       await openOfflineTrip();
+      await page.getByRole('tab', { name: 'Mjesta', exact: true }).click();
+      await page.getByRole('tab', { name: 'Plan', exact: true }).click();
+      await page.goBack();
+      await page.getByRole('button', { name: 'Dodaj mjesto', exact: true }).waitFor();
+      await page.goBack();
+      await page.getByRole('heading', { name: 'PWA Offline ' + name, exact: true }).waitFor();
       await page.getByRole('tab', { name: 'Više', exact: true }).click();
       await page.getByRole('button', { name: 'Postavke putovanja', exact: true }).click();
       assert.equal(await page.getByRole('button', { name: 'Obriši putovanje', exact: true }).isEnabled(), true);
@@ -377,7 +399,8 @@ try {
       await page.locator('.leaflet-marker-icon').click();
       await page.getByRole('heading', { name: 'Detalji mjesta', exact: true }).waitFor();
       assert.equal(await page.getByRole('button', { name: 'Zatvori kartu', exact: true }).count(), 1);
-      await page.getByRole('button', { name: 'Zatvori obrazac', exact: true }).click();
+      await page.goBack();
+      await page.getByRole('heading', { name: 'Detalji mjesta', exact: true }).waitFor({ state: 'hidden' });
       await page.getByRole('button', { name: 'Zatvori kartu', exact: true }).waitFor();
       assert.equal(await page.getByRole('region', { name: 'Karta spremljenih mjesta', exact: true }).count(), 1);
       assert.equal(await page.locator('.leaflet-marker-icon').innerText(), '');
@@ -448,7 +471,9 @@ try {
       }, beforeMove);
       pass(name + ': location asks on tap, handles denial and unavailability, updates marker without moving the camera');
       pass(name + ': actual Leaflet map/tiles, retained fullscreen/viewport after details/edit, category icons/selection and live filters');
-      await page.getByRole('button', { name: 'Zatvori kartu', exact: true }).click();
+      await page.goBack();
+      await page.getByRole('button', { name: 'Zatvori kartu', exact: true }).waitFor({ state: 'hidden' });
+      await page.getByRole('region', { name: 'Karta spremljenih mjesta', exact: true }).waitFor();
       const click = (title, scope = page) => scope.getByRole('button', { name: title, exact: true }).click();
       const tab = title => page.getByRole('tab', { name: title, exact: true }).click();
       async function downloadPlaces(title, kind, expected) {

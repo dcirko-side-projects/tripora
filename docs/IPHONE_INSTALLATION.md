@@ -16,9 +16,10 @@ Instalacija bete:
 3. Otvori novu ikonu Tripore i prijavi se svojim postojećim računom. Prva prijava
    i preuzimanje podataka trebaju internet; nakon instalacije može biti potrebna
    nova prijava iako je prethodno napravljena u Safari kartici.
-4. Pričekaj završetak pripreme offline otvaranja (status u instalacijskim uputama),
-   otvori putovanje i odaberi **Pripremi za offline**. Fotografije drugih članova
-   preuzimaju se zasebno u uspomenama. Karta traži internet.
+4. Status pripreme offline otvaranja pronađi pod **Račun → Postavke aplikacije →
+   Tripora na iPhoneu · instalacija i offline podaci**. Zatim otvori putovanje i
+   odaberi **Pripremi za offline**. Fotografije drugih članova preuzimaju se
+   zasebno u uspomenama. Karta traži internet.
 5. Redovito sinkroniziraj. Nemoj koristiti privatni prozor ili brisati podatke
    stranice dok postoje neposlane promjene. Browser/sustav može ukloniti lokalne
    podatke pri manjku prostora; PWA pohrana nije backup.

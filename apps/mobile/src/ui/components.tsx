@@ -14,6 +14,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useBackLayer } from "./useBackLayer";
 import { Icon, IconName } from "./Icon";
 import { tokens, ui } from "./theme";
 const c = tokens.color;
@@ -224,6 +225,11 @@ export function FormSheet({
   error?: string;
 }) {
   const dialogId = useId();
+  useBackLayer(visible, () => {
+    if (busy) return false;
+    onClose();
+    return true;
+  });
   useEffect(() => {
     if (Platform.OS !== "web" || !embedded || !visible) return;
     const dialog = document.getElementById(dialogId);

@@ -2,6 +2,15 @@
 
 Status: executable prototype started 2026-09-28. Architecture.md is authoritative; update both when decisions change.
 
+## Mobile back navigation and PWA settings — 2026-11-29
+
+Android Back traverses actual screen visits and stays in Tripora at the root.
+The PWA maps browser Back to screen visits and open overlays. Account changes
+clear screen history. The navigation row appears when it provides a back
+action. PWA installation help and manual version checks are under app settings
+on login and Account. Automatic update checks and the waiting-update notice
+remain available.
+
 ## Place visit status on maps and in the schedule — 2026-11-28
 
 Visited markers show a green check badge beside the category icon. Places,

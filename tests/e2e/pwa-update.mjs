@@ -72,7 +72,11 @@ try {
         page.waitForEvent('load'),
         page.getByRole('button', { name: 'Ažuriraj sada', exact: true }).click(),
       ]);
-      await page.getByRole('button', { name: 'Provjeri novu verziju', exact: true }).waitFor();
+      await page.getByLabel('E-mail', { exact: true }).waitFor();
+      const checkUpdate = page.getByRole('button', { name: 'Provjeri novu verziju', exact: true });
+      assert.equal(await checkUpdate.count(), 0);
+      await page.getByText('Postavke aplikacije', { exact: true }).click();
+      await checkUpdate.waitFor();
       assert.equal(await page.evaluate(() => localStorage.getItem('synthetic-upgrade-proof')), 'retain');
       await context.setOffline(true); await page.goto(base);
       await page.getByLabel('E-mail', { exact: true }).waitFor();

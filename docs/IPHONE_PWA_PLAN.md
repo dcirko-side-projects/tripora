@@ -73,7 +73,8 @@ Ako piše da je Tripora već otvorena, zatvori ostale Tripora kartice/prozore i
 ponovno otvori poveznicu. Nemoj brisati Safari podatke niti ponovno instalirati
 aplikaciju radi nadogradnje jer lokalni podaci mogu sadržavati neposlane promjene.
 
-Nova verzija nudi **Provjeri novu verziju**, a nakon preuzimanja **Ažuriraj Triporu**.
+Ručna provjera **Provjeri novu verziju** nalazi se pod **Postavke aplikacije** na
+ekranu prijave i pod **Račun**. Nakon preuzimanja pojavljuje se **Ažuriraj Triporu**.
 Prije potvrde spremi obrasce i zatvori ostale Tripora prozore. Potvrđena nadogradnja
 ponovno učitava stranicu uz očuvanje prijave, spremljenih podataka i reda slanja.
 Sama dostupnost nove verzije ne zatvara otvoreni obrazac.

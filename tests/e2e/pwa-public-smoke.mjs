@@ -23,6 +23,9 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
     await page.getByLabel('E-mail', { exact: true }).waitFor();
     await context.setOffline(true); await page.reload();
     await page.getByLabel('E-mail', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Provjeri novu verziju', exact: true }).count(), 0);
+    await page.getByText('Postavke aplikacije', { exact: true }).click();
+    await page.getByRole('button', { name: 'Provjeri novu verziju', exact: true }).waitFor();
     await page.getByText('Tripora na iPhoneu · instalacija i offline podaci', { exact: true }).click();
     await page.getByText('Otvaranje aplikacije bez interneta je spremno.', { exact: false }).waitFor();
     const urls = await page.evaluate(async () => {

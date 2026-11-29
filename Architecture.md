@@ -3,6 +3,23 @@
 Status: planning, personal packing, expenses and memories checkpoint 2026-10-22. Read docs/STATUS.md for verification and remaining boundaries.
 Product requirements: PRD.md. Quick rules: Architecture-essentials.md.
 
+## Mobile back navigation and PWA settings — 2026-11-29
+
+The existing React navigation records visits to global screens and trip
+sections. Android Back traverses those visits and is consumed at the app
+root. Native forms and fullscreen maps continue to handle their own Back
+events. On the web, same-document browser history follows screen visits,
+forms, confirmation dialogs and fullscreen maps. Route and draft state stay
+in memory, and browser Forward does not reopen dismissed views. Switching
+accounts clears screen history, and deleted trips are removed from it.
+
+The signed-in shell shows a navigation row only when it has a back action.
+Trip screens retain the sync shortcut, and the overview retains the explicit
+return to all trips. The PWA keeps its manual version check and installation
+help under app settings on the login and Account screens. A waiting worker
+shows an actionable notice until the user confirms the update or closes the
+old app. App content and web settings use the existing safe-area provider.
+
 ## Place visit status on maps and in the schedule — 2026-11-28
 
 Places and Plan map markers retain their category icons and show a green

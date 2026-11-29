@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from './alert.web';
 
-export function PwaUpdate() {
+export function usePwaUpdate() {
   const [registration, setRegistration] = useState<ServiceWorkerRegistration>();
   const [waiting, setWaiting] = useState(false);
   const [message, setMessage] = useState('');
@@ -62,14 +62,18 @@ export function PwaUpdate() {
         worker.postMessage({ type: 'TRIPORA_APPLY_UPDATE' });
       } },
     ]);
-  return <div style={{ padding: '8px 16px', background: '#e5f5fb', color: '#123044', fontSize: 14 }}>
-    {waiting ? <p role="status">Nova verzija Tripore je spremna.</p> : null}
-    <button style={{ minHeight: 44, fontSize: 14 }} disabled={!registration} onClick={waiting ? apply : () => {
+  const settings = <>
+    <button style={{ minHeight: 44, fontSize: 14 }} disabled={!registration} onClick={() => {
       setMessage('Provjera nove verzije…');
       void registration?.update().then(() => setMessage(registration.installing || registration.waiting
         ? 'Preuzimanje nove verzije…' : 'Nema novije verzije.')).catch(() => setMessage('Provjera nije uspjela. Poveži se na internet i pokušaj ponovno.'));
-    }}>{waiting ? 'Ažuriraj Triporu' : 'Provjeri novu verziju'}</button>
+    }}>Provjeri novu verziju</button>
     {message && !waiting ? <p role="status">{message}</p> : null}
-    {waiting && message.includes('Zatvori ostale') ? <p role="status">{message}</p> : null}
-  </div>;
+  </>;
+  const notice = waiting ? <div style={{ background: '#e5f5fb', color: '#123044', fontSize: 14, padding: '8px 16px', borderRadius: 12 }}>
+    <p role="status">Nova verzija Tripore je spremna.</p>
+    <button style={{ minHeight: 44, fontSize: 14 }} onClick={apply}>Ažuriraj Triporu</button>
+    {message.includes('Zatvori ostale') ? <p role="status">{message}</p> : null}
+  </div> : null;
+  return { settings, notice };
 }

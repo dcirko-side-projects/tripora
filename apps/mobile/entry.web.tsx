@@ -4,12 +4,18 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { initializeWebStorage } from './src/core/webRuntime';
 import { currentAlert, dismissAlert, subscribeAlerts } from './src/ui/alert.web';
-import { PwaUpdate } from './src/ui/PwaUpdate';
+import { usePwaUpdate } from './src/ui/PwaUpdate';
+import { useBackLayer } from './src/ui/useBackLayer';
 
 function AlertHost() {
   const [, changed] = useState(0);
   useEffect(() => subscribeAlerts(() => changed(n => n + 1)), []);
   const notice = currentAlert();
+  useBackLayer(!!notice, () => {
+    if (!notice) return true;
+    dismissAlert(notice.buttons.findIndex(button => button.style === 'cancel'));
+    return true;
+  });
   useEffect(() => {
     if (!notice) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -42,6 +48,7 @@ function WebApp() {
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
   const [offlineReady, setOfflineReady] = useState(false);
+  const update = usePwaUpdate();
   useEffect(() => {
     void initializeWebStorage().then(() => setState('ready')).catch(cause => { setError(cause instanceof Error ? cause.message : 'Lokalna pohrana nije dostupna.'); setState('error'); });
     const offlineFailed = () => setError('Offline otvaranje još nije spremno. Poveži se na internet i ponovno otvori Triporu.');
@@ -53,16 +60,26 @@ function WebApp() {
       }).then(() => setOfflineReady(true)).catch(offlineFailed);
     } else offlineFailed();
   }, []);
-  return <>
-    <details style={{ padding: '8px 16px', background: '#e5f5fb', fontSize: 14, color: '#123044', paddingTop: 'max(8px, env(safe-area-inset-top))' }}>
-      <summary style={{ cursor: 'pointer', minHeight: 28 }}>Tripora na iPhoneu · instalacija i offline podaci</summary>
+  const settings = <details style={{ padding: '8px 16px', background: '#e5f5fb', fontSize: 14, color: '#123044', borderRadius: 12 }}>
+    <summary style={{ cursor: 'pointer', minHeight: 44, alignContent: 'center' }}>Postavke aplikacije</summary>
+    {update.settings}
+    <details>
+      <summary style={{ cursor: 'pointer', minHeight: 44, alignContent: 'center' }}>Tripora na iPhoneu · instalacija i offline podaci</summary>
       <p>U Safariju odaberi Dijeli → Dodaj na početni zaslon → Dodaj. Nakon instalacije otvori Triporu preko nove ikone i prijavi se. Prva prijava i preuzimanje trebaju internet.</p>
       <p>Za put pripremi podatke i posebno preuzmi fotografije. Nemoj brisati podatke stranice dok postoje neposlane promjene. Preglednik ili sustav mogu ukloniti lokalne podatke pri manjku prostora; redovito sinkroniziraj. Koristi uobičajeni, a ne privatni prozor. Karta treba internet.</p>
       <p role="status">{offlineReady ? 'Otvaranje aplikacije bez interneta je spremno. Podatke i fotografije pripremi u svom putovanju.' : 'Priprema otvaranja aplikacije bez interneta… Ostani povezan dok priprema ne završi.'}</p>
     </details>
-    <PwaUpdate />
-    {error ? <p role="alert" style={{ padding: 16 }}>{error}</p> : null}
-    {state === 'ready' ? <App /> : <main style={{ padding: 24 }}><h1>Tripora</h1>{state === 'loading' ? <p>Otvaranje lokalnih podataka…</p> : <button onClick={() => location.reload()}>Pokušaj ponovno</button>}</main>}
+    </details>;
+  return <>
+    {state === 'ready'
+      ? <App appSettings={settings} updateNotice={<>{update.notice}{error ? <p role="alert">{error}</p> : null}</>} />
+      : <main style={{ padding: 24, paddingTop: 'max(24px, env(safe-area-inset-top))' }}>
+        <h1>Tripora</h1>
+        {error ? <p role="alert">{error}</p> : null}
+        {state === 'loading' ? <p>Otvaranje lokalnih podataka…</p> : <button onClick={() => location.reload()}>Pokušaj ponovno</button>}
+        {update.notice}
+        {settings}
+      </main>}
     <AlertHost />
   </>;
 }
